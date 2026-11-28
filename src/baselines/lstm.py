@@ -20,7 +20,7 @@ import torch
 from torch import nn
 
 import config
-from src.baselines.price_ml import direction_scores, volatility_scores
+from src.forecasting.price_ml import direction_scores, volatility_scores
 from src.forecasting import features as F
 
 WINDOW = 21

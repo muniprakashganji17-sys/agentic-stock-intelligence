@@ -21,7 +21,7 @@ import pandas as pd
 from statsmodels.tsa.arima.model import ARIMA
 
 import config
-from src.baselines.price_ml import ANNUALISE, direction_scores, volatility_scores
+from src.forecasting.price_ml import ANNUALISE, direction_scores, volatility_scores
 from src.forecasting import features as F
 
 ORDER = (1, 0, 1)
