@@ -18,6 +18,7 @@ project, so they stay an honest exam.
 `features` chooses the feature group, so the same code is reused for the ablation study:
   features.PRICE_FEATURES                          -> price only
   features.PRICE_FEATURES + features.MACRO_FEATURES -> price + macro
+  features.PRICE_FEATURES + features.MACRO_FEATURES + features.EVENT_FEATURES -> price + macro + events
 """
 import os
 
@@ -81,13 +82,15 @@ def run_baselines(df, feature_cols, eval_split="val", confirm_test=False):
     return dir_table.round(3), vol_table.round(3)
 
 
-def run(eval_split="val"):
+def run(eval_split="val", confirm_test=False):
     df = pd.read_parquet(os.path.join(config.PROCESSED_DIR, "dataset.parquet"))
     out_dir = os.path.join(config.DATA_ROOT, "results")
     os.makedirs(out_dir, exist_ok=True)
-    sets = {"price only": F.PRICE_FEATURES, "price + macro": F.PRICE_FEATURES + F.MACRO_FEATURES}
+    sets = {"price only": F.PRICE_FEATURES,
+            "price + macro": F.PRICE_FEATURES + F.MACRO_FEATURES,
+            "price + macro + events": F.PRICE_FEATURES + F.MACRO_FEATURES + F.EVENT_FEATURES}
     for name, cols in sets.items():
-        d, v = run_baselines(df, cols, eval_split=eval_split)
+        d, v = run_baselines(df, cols, eval_split=eval_split, confirm_test=confirm_test)
         print(f"\n=== {name.upper()} | scored on {eval_split} ({(df['split'] == eval_split).sum()} rows) ===")
         print("Next-day direction (higher is better):\n", d.to_string())
         print("\nNext-week volatility (lower MAE/RMSE is better, corr higher is better):\n", v.to_string())
