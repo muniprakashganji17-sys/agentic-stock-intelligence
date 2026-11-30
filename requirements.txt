@@ -15,3 +15,7 @@ plotly
 matplotlib
 ollama
 sentence-transformers
+chromadb
+requests
+pydantic
+pytest

@@ -1,0 +1,4 @@
+Return valid JSON only with keys summary, events, conflicting_evidence, insufficient_evidence.
+Use only supplied evidence. Every event must contain description and citations.
+Do not predict guaranteed stock movement. Do not provide investment advice.
+If reliable evidence is unavailable, set insufficient_evidence to true.

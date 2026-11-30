@@ -1,0 +1,1 @@
+{"document_id":"SAMPLE_AAPL_001","ticker":"AAPL","company_name":"Apple Inc.","source_type":"SYNTHETIC","document_type":"demo","title":"Synthetic schema example","published_at":"2025-01-10T14:00:00Z","source_url":"https://example.com/sample-aapl","full_text":"Synthetic sample used only to validate the input schema and technical pipeline.","is_synthetic":true}

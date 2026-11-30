@@ -1,0 +1,1 @@
+[{"ticker":"AAPL","query":"What important company events were reported?","as_of_datetime":"2025-01-31T21:00:00Z","lookback_days":30,"top_k":5,"expected_document_ids":["SAMPLE_AAPL_001"]}]
