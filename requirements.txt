@@ -19,3 +19,4 @@ chromadb
 requests
 pydantic
 pytest
+tqdm
