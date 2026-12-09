@@ -15,12 +15,17 @@ src/
 |   +-- edgar.py                  # SEC filing index -> filings.parquet
 |   +-- filing_text.py            # 8-K and exhibit text -> filing_text.parquet
 |   +-- news.py                   # company news from GDELT -> news.parquet
+|   `-- documents.py              # filings + news -> documents.jsonl (RAG input contract)
 +-- rag/                         # prepare and retrieve date-valid text evidence
 |   +-- chunking.py               # filings/news -> chunks.parquet
 |   +-- embed.py                  # chunks -> embedding arrays
 |   +-- retrieve.py               # filtered semantic search for a ticker/date
 +-- signals/
 |   +-- sentiment.py              # FinBERT chunk scores -> chunk_sentiment.parquet
+|   +-- schema.py                 # contract of one event signal (event, surprise, risk flags)
+|   +-- extract.py                # per-document sentiment + LLM/rule event signals -> signals.jsonl
+|   +-- aggregate.py              # signals -> daily features -> signal_features.parquet
+|   `-- evaluate.py               # accuracy of the sentiment signal against hand labels
 +-- forecasting/
 |   +-- features.py               # modelling table, targets, and feature groups
 +-- baselines/                    # reference forecasting models and evaluation
@@ -36,6 +41,7 @@ src/
 |-- critic/                       # critic agent and its owned contracts
 |   +-- schemas.py                # verdicts, scores, checks, and reason codes
 |   `-- agent.py                  # integrity checks, scoring, verdicts, adjustments
++-- common/                       # shared time rule (trading_date) and JSONL helpers
 +-- backtest/                     # package reserved for run-ledger backtesting/reporting
 `-- __init__.py                   # root package marker
 ```
@@ -57,10 +63,13 @@ extension point; models currently report validation metrics directly from
 | Data Agent | `data_agent/edgar.py` | Builds a 10-K/10-Q/8-K index and calculates each filing's trading-day `effective_date`. | `data/processed/filings.parquet` |
 | Data Agent | `data_agent/filing_text.py` | Fetches and cleans 8-K main documents plus press-release exhibits while retaining filing metadata. | `data/processed/filing_text.parquet` |
 | Data Agent | `data_agent/news.py` | Queries GDELT in BigQuery, attributes/filter news, derives headlines, and calculates effective dates. | `data/processed/news.parquet` |
+| Data Agent | `data_agent/documents.py` | Builds one validated document per 8-K filing / news headline from the tables above, with UTC publication time. | `data/processed/documents.jsonl` |
 | Retrieval & Summarizer | `rag/chunking.py` | Splits filing text into main/exhibit passages and turns each news headline into a chunk. | `data/processed/chunks.parquet` |
 | Retrieval & Summarizer | `rag/embed.py` | Encodes chunks with BGE-small into normalised vectors, safely cached in blocks. | `chunk_embeddings.npy`, `chunk_ids.npy` |
 | Retrieval & Summarizer | `rag/retrieve.py` | Filters by ticker and `effective_date` before exact vector ranking. | Ranked `Evidence` candidates for the requested date |
 | Signal Extraction | `signals/sentiment.py` | Uses FinBERT to generate positive, negative, neutral, and net-sentiment scores per chunk. | `data/processed/chunk_sentiment.parquet` |
+| Signal Extraction | `signals/extract.py`, `signals/schema.py` | Scores each document with FinBERT and extracts event type, surprise, risk flags and a quote with a local LLM (keyword rules as fallback); assigns each a `trading_date`. | `data/processed/signals.jsonl` |
+| Signal Extraction | `signals/aggregate.py`, `signals/evaluate.py` | Aggregates signals to one row per ticker/trading day; checks sentiment against hand labels. | `data/processed/signal_features.parquet`, `data/results/signal_label_sheet.csv` |
 | Forecasting | `forecasting/features.py` | Joins price, macro, and event features; creates next-day direction and next-five-day realised-volatility targets; assigns time splits. | `data/processed/dataset.parquet` |
 | Forecasting | `baselines/price_ml.py`, `baselines/arima.py`, `baselines/lstm.py` | Establishes price-only, price/macro/event, ARIMA, and sequence-model forecast benchmarks. | Direction and volatility metrics in `data/results/` |
 | Critic | `critic/agent.py`, `critic/schemas.py` | Runs integrity checks, scores evidence/conflict/confidence, and approves, adjusts, or rejects the completed forecast before it is published. | `CriticReview` and final run status |
@@ -92,6 +101,9 @@ flowchart LR
    into chunking, then embed the resulting chunks. Run FinBERT over the same
    chunk table. Chunk IDs keep embeddings and sentiment rows aligned with the
    original text and source metadata.
+   Separately, `data_agent/documents.py` exports the same filings and headlines as
+   `documents.jsonl` (see [data contract](docs/DATA_CONTRACT.md)) for the RAG pipeline, and
+   `signals/extract.py` turns each document into a structured event signal.
 
 3. **Build the modelling table.** `forecasting/features.py` combines prices,
    macro data, and date-available event scores. It produces one row per
